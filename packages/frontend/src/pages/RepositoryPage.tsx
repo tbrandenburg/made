@@ -17,6 +17,7 @@ import { showCancel } from "../utils/chatControls";
 import { renderMarkdown } from "../utils/markdown";
 import { Panel } from "../components/Panel";
 import { BuildTasksTab } from "../components/BuildTasksTab";
+import { WebBrowserTab } from "../components/WebBrowserTab";
 import { TabView } from "../components/TabView";
 import { Modal } from "../components/Modal";
 import { ChatWindow, type ChatWindowHandle } from "../components/ChatWindow";
@@ -1034,9 +1035,6 @@ export const RepositoryPage: React.FC = () => {
   const [movePath, setMovePath] = useState("");
   const [loadingFile, setLoadingFile] = useState(false);
   const chatInputId = "repository-agent-prompt";
-  const webPreviewUrl = name
-    ? `/api/repositories/${encodeURIComponent(name)}/web`
-    : "";
 
   useEffect(() => {
     const search = splitMentionSearch(mentionQuery);
@@ -2416,18 +2414,7 @@ export const RepositoryPage: React.FC = () => {
       id: "web-browser",
       label: "Web Browser",
       content: (
-        <Panel title="Repository Web Preview">
-          <iframe
-            src={webPreviewUrl}
-            style={{
-              border: "1px solid var(--border)",
-              borderRadius: "10px",
-              height: "70vh",
-              width: "100%",
-            }}
-            title="Repository web browser"
-          />
-        </Panel>
+        <WebBrowserTab key={name} repository={name ?? ""} />
       ),
     },
     {

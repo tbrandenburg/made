@@ -299,6 +299,40 @@ scripts/             Development, quality, and release tooling
 docs/                Configuration, Docker, and contributor guides
 ```
 
+## Local web server previews (opt-in)
+
+The repository Web Browser defaults to repository files. Select **Enter port…**
+and enter a port to view a running HTTP application. The last source and port
+are remembered per repository in the browser.
+
+For origin isolation, configure the backend with:
+
+```sh
+MADE_PREVIEW_DOMAIN=preview.example.net
+MADE_PREVIEW_PORTS=7878,8000
+```
+
+Use a dedicated preview site (a different registrable domain from MADE).
+Configure wildcard DNS and TLS for `*.preview.example.net`, and an authenticated
+HTTPS gateway that forwards all paths on those hosts to the Python backend,
+preserving the original Host header. Keep the backend inaccessible directly
+from untrusted networks. Apply the same access restrictions to preview hosts
+as to MADE; use host-only gateway credentials, and do not allow preview origins
+in MADE's CORS allowlist. The gateway must reject unknown hosts. For example,
+`https://7878.preview.example.net/` maps to backend loopback port 7878. The
+existing Vite and Docker frontend routes remain unchanged; route the preview
+hosts directly to the backend rather than through those frontend routes.
+
+Ports are administrator-allowlisted; MADE's default service ports and configured
+backend port are blocked. Only IPv4 loopback HTTP services are supported.
+In Docker, loopback is the backend container, not the physical host. Running
+services on the physical host requires a separate explicitly configured
+host-networking deployment; the default Compose setup does not support this.
+Application cookies and Authorization headers are not forwarded in this initial
+version to avoid leaking gateway credentials; WebSockets/HMR and applications
+requiring those headers are not supported yet. Applications that prohibit iframe
+embedding retain their original framing restrictions.
+
 ## Security
 
 MADE can edit files and invoke coding agents with the backend user's permissions.
