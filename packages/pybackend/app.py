@@ -70,6 +70,7 @@ from external_matter_service import read_external_matter, write_external_matter
 from command_service import list_commands
 from harness_service import is_process_running, list_harnesses, run_harness
 from build_task_routes import router as build_task_router
+from web_preview import PreviewMiddleware, preview_url
 from workflow_service import list_workspace_workflows, read_workflows, write_workflows
 from workflow_harness_service import (
     generate_workflow_harnesses,
@@ -170,6 +171,7 @@ app.mount(
 )
 app.include_router(lite_router)
 app.include_router(build_task_router)
+app.add_middleware(PreviewMiddleware)
 
 TERMINAL_BUFFER_SIZE = 4096
 DEFAULT_TERMINAL_COLUMNS = 120
@@ -441,6 +443,15 @@ def repository_files(name: str, path: str = Query(".")):
         return list_repository_files(name, path)
     except FileNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+
+
+@app.get("/api/repositories/{name}/web-preview/{port}")
+async def repository_web_preview(name: str, port: int):
+    try:
+        _repository_path(name)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {"url": await preview_url(port)}
 
 
 @app.get("/api/repositories/{name}/web")
