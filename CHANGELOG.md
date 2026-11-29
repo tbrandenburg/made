@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.2.5] - 2026-11-29
+
+### Changed
+- Made no longer detects whether an agent is busy. The in-memory lock, PID registry and PID-liveness guessing are removed, and overlapping messages go straight to the agent CLI instead of failing with "Agent is still processing a previous message". With OpenCode 2 the message is held until the current step ends.
+- The Docker image now installs OpenCode 2 (`OPENCODE_VERSION`, default 2.4.1) and a fresh data volume defaults to the `opencode-v2` adapter. Existing volumes keep their settings; switch the adapter to `opencode-v2` in Settings.
+- The agent status endpoints now report only runs started by this backend.
+
+### Added
+- Send a message while the agent is working: with an empty input the button is Cancel, once you type it becomes Send and the message is pushed to the running session. A brand-new chat without a session id keeps Cancel only.
+
+### Fixed
+- Stabilise the system test runner cleanup test under load.
+
 ## [v0.2.4] - 2026-11-25
 
 ### Security
