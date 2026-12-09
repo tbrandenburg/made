@@ -22,6 +22,7 @@ jobs:
         shell: bash
         run: |
           cp package-lock.json /tmp/old-package-lock.json
+          npm install --workspace packages/frontend --package-lock-only --ignore-scripts 'dompurify@^3.5.0' 'react-router-dom@^7.18.5'
           npm audit fix --package-lock-only --ignore-scripts --audit-level high || true
           node <<'NODE'
           const fs = require('node:fs');
@@ -35,5 +36,7 @@ jobs:
           }
           console.log('LOCKFILE_CHANGES=' + JSON.stringify(changes));
           NODE
+          node -e "console.log('FRONTEND_MANIFEST='+JSON.stringify(JSON.parse(require('node:fs').readFileSync('packages/frontend/package.json','utf8'))))"
           git diff --stat
+          npm ci --ignore-scripts
           npm audit --audit-level high
