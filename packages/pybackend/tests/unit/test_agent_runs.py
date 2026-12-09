@@ -1,3 +1,4 @@
+import logging
 import subprocess
 import threading
 from pathlib import Path
@@ -10,6 +11,8 @@ from agent_results import RunResult
 
 class FakeCLI:
     """Records every invocation; each run blocks until released or cancelled."""
+
+    cli_name = "fake-cli"
 
     def __init__(self, spawn: bool = False):
         self.calls: list[str] = []
@@ -74,7 +77,8 @@ def test_overlapping_messages_both_reach_the_cli_without_busy_error(cli):
     assert agents._active_runs == {}
 
 
-def test_cancel_terminates_every_live_process_and_reports_cancelled(cli, monkeypatch):
+def test_cancel_terminates_every_live_process_and_reports_cancelled(cli, caplog):
+    caplog.set_level(logging.INFO, logger=agents.logger.name)
     cli.spawn = True
     results: list = []
     threads = [send_in_thread(m, results) for m in ("one", "two")]
@@ -86,6 +90,8 @@ def test_cancel_terminates_every_live_process_and_reports_cancelled(cli, monkeyp
 
     assert [r["outcome"] for r in results] == ["cancelled", "cancelled"]
     assert all(p.wait(timeout=5) != 0 for p in cli.processes)
+    assert caplog.text.count("Agent command cancelled") == 2
+    assert "Agent command failed" not in caplog.text
     assert agents.get_channel_status("ses_1") == {"running": False}
 
 
@@ -108,16 +114,64 @@ def test_send_after_cancel_runs_normally(cli):
     assert cli.calls == ["one", "two"]
 
 
-def test_cli_failure_is_reported_and_run_is_cleaned_up(cli, monkeypatch):
+def test_cli_failure_is_reported_and_run_is_cleaned_up(cli, monkeypatch, caplog):
     def boom(*_a, **_k):
         raise RuntimeError("explode")
 
     monkeypatch.setattr(cli, "run_agent", boom)
-    result = agents.send_agent_message("repo", "x", "ses_1")
+    result = agents.send_agent_message("repo", "test prompt", "ses_1")
 
     assert result["outcome"] == "failed"
     assert "explode" in result["response"]
     assert agents._active_runs == {}
+    assert "Unexpected error sending agent message" in caplog.text
+    assert "RuntimeError: 'explode'" in caplog.text
+
+
+@pytest.mark.parametrize("error", ["API rate limit exceeded", None])
+def test_failed_result_logs_context_and_reason(cli, monkeypatch, caplog, error):
+    def fail(*_a, **kwargs):
+        process = subprocess.Popen(["false"], text=True)
+        kwargs["on_process"](process)
+        process.wait(timeout=5)
+        return RunResult(False, "ses_1", [], error)
+
+    monkeypatch.setattr(cli, "run_agent", fail)
+    result = agents.send_agent_message("repo", "test prompt", "ses_1", model="test-model")
+
+    expected = error or "Command failed with no output"
+    assert result["outcome"] == "failed"
+    assert result["response"] == expected
+    assert "Agent command failed" in caplog.text
+    assert "cli=fake-cli, channel=repo, session=ses_1" in caplog.text
+    assert "model=test-model" in caplog.text
+    assert "exit_code=1" in caplog.text
+    assert expected in caplog.text
+
+
+def test_failure_log_redacts_and_bounds_cli_output(cli, monkeypatch, caplog):
+    prompt = "private user prompt"
+    secret = "private-env-credential"
+    monkeypatch.setenv("TEST_API_KEY", secret)
+    error = f"Authorization: Bearer abc123; token=xyz789; {secret}; {prompt}; " + (
+        "a" * 3000
+    )
+
+    def fail(*_a, **_k):
+        return RunResult(False, "ses_1", [], error)
+
+    monkeypatch.setattr(cli, "run_agent", fail)
+    result = agents.send_agent_message("repo", prompt, "ses_1")
+
+    assert result["response"] == error
+    assert result["outcome"] == "failed"
+    record = next(r for r in caplog.records if "Agent command failed" in r.message)
+    assert "[redacted]" in record.message
+    assert all(
+        value not in record.message for value in (secret, prompt, "abc123", "xyz789")
+    )
+    assert "a" * 2001 not in record.message
+    assert "exit_code=None" in record.message
 
 
 def test_conversation_sessions_survive_reload(cli, tmp_path):

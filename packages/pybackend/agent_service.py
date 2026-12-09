@@ -705,6 +705,25 @@ def _result(
     }
 
 
+def _agent_error_for_log(error: str, prompt: str) -> str:
+    """Keep CLI error diagnostics bounded and redact common credential forms."""
+    if prompt:
+        error = error.replace(prompt, "[redacted prompt]")
+    # CLI stderr can include credentials inherited from the backend environment.
+    for name, value in os.environ.items():
+        if value and re.search(r"TOKEN|SECRET|PASSWORD|API_?KEY", name, re.I):
+            error = error.replace(value, "[redacted]")
+    error = re.sub(
+        r"(?i)(\bBearer\s+)\S+", r"\1[redacted]", error
+    )
+    error = re.sub(
+        r"""(?i)(["']?\b(?:api[_-]?key|token|secret|password)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)""",
+        r"\1[redacted]",
+        error,
+    )
+    return error[:2000] + ("..." if len(error) > 2000 else "")
+
+
 def send_agent_message(
     channel: str,
     message: str,
@@ -764,11 +783,29 @@ def send_agent_message(
             else "failed"
         )
         if run.outcome != "succeeded":
-            logger.error("Agent command failed")
+            error_message = result.error_message or "Command failed with no output"
+            if run.outcome == "cancelled":
+                logger.info(
+                    "Agent command cancelled (channel=%s, session=%s)",
+                    channel,
+                    active_session,
+                )
+            else:
+                logger.error(
+                    "Agent command failed "
+                    "(cli=%s, channel=%s, session=%s, model=%s, cwd=%s, exit_code=%s): %r",
+                    agent_cli.cli_name,
+                    channel,
+                    active_session,
+                    resolved_model or "default",
+                    working_dir,
+                    run.process.returncode if run.process is not None else None,
+                    _agent_error_for_log(error_message, message),
+                )
             return _result(
                 message,
                 _conversation_sessions.get(lock_key),
-                result.error_message or "Command failed with no output",
+                error_message,
                 run.outcome,
             )
         if result.session_id:
@@ -790,7 +827,13 @@ def send_agent_message(
         )
     except Exception as e:
         run.outcome = "failed"
-        logger.error("Unexpected error sending agent message")
+        logger.error(
+            "Unexpected error sending agent message (channel=%s, session=%s): %s: %r",
+            channel,
+            active_session,
+            type(e).__name__,
+            _agent_error_for_log(str(e), message),
+        )
         return _result(
             message,
             _conversation_sessions.get(lock_key),
