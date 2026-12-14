@@ -155,18 +155,26 @@ jobs:
     steps:
       - name: Comment execution results
         uses: actions/github-script@v9
+        env:
+          HAS_COMMAND: ${{ needs.parse-and-check.outputs.has-command }}
+          HAS_AGENT: ${{ needs.parse-and-check.outputs.has-agent }}
+          COMMAND: ${{ needs.parse-and-check.outputs.command }}
+          AGENT: ${{ needs.parse-and-check.outputs.agent }}
+          EXECUTION_RESULT: ${{ needs.execute-opencode.result }}
+          RESULTS: ${{ needs.execute-opencode.outputs.results }}
+          RESULTS_TRUNCATED: ${{ needs.execute-opencode.outputs.results-truncated }}
+          ARTIFACT_NAME: ${{ needs.execute-opencode.outputs.artifact-name }}
         with:
           script: |
-            const hasCommand = '${{ needs.parse-and-check.outputs.has-command }}' === 'true';
-            const hasAgent = '${{ needs.parse-and-check.outputs.has-agent }}' === 'true';
-            const command = '${{ needs.parse-and-check.outputs.command }}';
-            const agent = '${{ needs.parse-and-check.outputs.agent }}';
+            const hasCommand = process.env.HAS_COMMAND === 'true';
+            const hasAgent = process.env.HAS_AGENT === 'true';
+            const command = process.env.COMMAND;
+            const agent = process.env.AGENT;
             const runId = context.runId;
-
-            // Use toJSON() to properly escape the results content
-            const results = ${{ toJSON(needs.execute-opencode.outputs.results) }};
-            const resultsTruncated = '${{ needs.execute-opencode.outputs.results-truncated }}' === 'true';
-            const artifactName = '${{ needs.execute-opencode.outputs.artifact-name }}';
+            const executionResult = process.env.EXECUTION_RESULT;
+            const results = process.env.RESULTS;
+            const resultsTruncated = process.env.RESULTS_TRUNCATED === 'true';
+            const artifactName = process.env.ARTIFACT_NAME;
 
             let executionType;
             if (hasAgent && hasCommand) {
@@ -178,7 +186,16 @@ jobs:
             }
 
             let commentBody;
-            if (results && results.trim() !== '' && results !== '❌ No results file generated') {
+            if (executionResult !== 'success') {
+              const status = executionResult === 'cancelled' ? '⚠️ Cancelled' :
+                executionResult === 'skipped' ? '⚠️ Skipped' : '❌ Failed';
+              // Do not publish raw failure diagnostics in issue/PR comments.
+              commentBody = '🤖 **OpenCode Execution Unsuccessful**\n\n' +
+                '**Command:** `' + executionType + '`\n' +
+                '**Run ID:** ' + runId + '\n' +
+                '**Status:** ' + status + '\n\n' +
+                '📎 **Check the full logs and available artifacts:** [View run details](' + context.payload.repository.html_url + '/actions/runs/' + runId + ')';
+            } else if (results && results.trim() !== '' && results !== '❌ No results file generated') {
               const truncationNote = resultsTruncated ?
                 '\n\n📎 **Full results available in artifact:** [' + artifactName + '](' + context.payload.repository.html_url + '/actions/runs/' + runId + ')' : '';
 
