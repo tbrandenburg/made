@@ -2413,9 +2413,7 @@ export const RepositoryPage: React.FC = () => {
     {
       id: "web-browser",
       label: "Web Browser",
-      content: (
-        <WebBrowserTab key={name} repository={name ?? ""} />
-      ),
+      content: <WebBrowserTab key={name} repository={name ?? ""} />,
     },
     {
       id: "files",

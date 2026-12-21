@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { WebBrowserTab } from "./WebBrowserTab";
 
@@ -51,7 +57,9 @@ it("switches between static files and a remembered server", async () => {
   );
   unmount();
   render(<WebBrowserTab repository="repo" />);
-  expect(screen.getByRole("option", { name: "localhost:7878" })).toBeInTheDocument();
+  expect(
+    screen.getByRole("option", { name: "localhost:7878" }),
+  ).toBeInTheDocument();
   expect(screen.getByTitle("Repository web browser")).toHaveAttribute(
     "src",
     "/api/repositories/repo/web",
