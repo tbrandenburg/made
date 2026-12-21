@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.2.7] - 2026-12-21
+
+### Changed
+- `make release` now requires a clean checkout at `origin/main` and also bumps `package-lock.json`.
+- QA and the pre-push hook only check formatting (`make format-check`); `make format` fixes it. The hook skips delete-only pushes.
+
+### Fixed
+- Stabilise the build task security test by raising its subprocess timeout.
+
 ## [v0.2.6] - 2026-12-21
 
 ### Added
