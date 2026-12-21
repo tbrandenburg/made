@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.2.6] - 2026-12-21
+
+### Added
+- Add manual localhost web previews for repositories.
+
+### Changed
+- Improve GHAR OpenCode runtime compatibility and failure reporting.
+- Improve agent command failure diagnostics.
+
+### Fixed
+- Update Vite to a patched release.
+
 ## [v0.2.5] - 2026-11-29
 
 ### Changed
