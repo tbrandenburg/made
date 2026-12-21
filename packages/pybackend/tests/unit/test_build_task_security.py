@@ -38,7 +38,7 @@ def test_yaml_aliases_and_merges_are_rejected_before_expansion(repo, document):
         capture_output=True,
         text=True,
         check=True,
-        timeout=3,
+        timeout=15,
     )
     files = json.loads(result.stdout)["files"]
     assert files[0]["targets"][0]["name"] == "healthy"

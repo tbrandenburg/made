@@ -54,8 +54,7 @@ def _permitted(port: int) -> bool:
         and port not in reserved
         and str(port)
         in {
-            item.strip()
-            for item in os.environ.get("MADE_PREVIEW_PORTS", "").split(",")
+            item.strip() for item in os.environ.get("MADE_PREVIEW_PORTS", "").split(",")
         }
     )
 
@@ -83,9 +82,7 @@ def _preview_host(scope: Scope) -> str:
     return Headers(scope=scope).get("host", "").split(":", 1)[0].lower().rstrip(".")
 
 
-def _response_headers(
-    upstream: httpx.Response, port: int
-) -> list[tuple[bytes, bytes]]:
+def _response_headers(upstream: httpx.Response, port: int) -> list[tuple[bytes, bytes]]:
     blocked = HOP_HEADERS | {
         item.strip().lower().encode()
         for item in upstream.headers.get("connection", "").split(",")
@@ -123,9 +120,7 @@ async def _proxy(scope: Scope, receive: Receive, send: Send, port: int) -> None:
     raw_path = scope.get("raw_path") or request.url.path.encode()
     if scope["query_string"]:
         raw_path += b"?" + scope["query_string"]
-    url = httpx.URL(
-        scheme="http", host="127.0.0.1", port=port, raw_path=raw_path
-    )
+    url = httpx.URL(scheme="http", host="127.0.0.1", port=port, raw_path=raw_path)
     headers = [
         (key, value)
         for key, value in request.headers.items()
@@ -133,8 +128,7 @@ async def _proxy(scope: Scope, receive: Receive, send: Send, port: int) -> None:
     ]
     content = (
         request.stream()
-        if "content-length" in request.headers
-        or "transfer-encoding" in request.headers
+        if "content-length" in request.headers or "transfer-encoding" in request.headers
         else None
     )
     async with httpx.AsyncClient(
@@ -184,9 +178,7 @@ class PreviewMiddleware:
             await send({"type": "websocket.close", "code": 1008})
             return
         prefix = host.removesuffix("." + domain)
-        if not re.fullmatch(r"[1-9][0-9]{0,4}", prefix) or not _permitted(
-            int(prefix)
-        ):
+        if not re.fullmatch(r"[1-9][0-9]{0,4}", prefix) or not _permitted(int(prefix)):
             await PlainTextResponse("Preview port not permitted.", status_code=403)(
                 scope, receive, send
             )

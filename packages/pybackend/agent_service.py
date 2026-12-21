@@ -713,9 +713,7 @@ def _agent_error_for_log(error: str, prompt: str) -> str:
     for name, value in os.environ.items():
         if value and re.search(r"TOKEN|SECRET|PASSWORD|API_?KEY", name, re.I):
             error = error.replace(value, "[redacted]")
-    error = re.sub(
-        r"(?i)(\bBearer\s+)\S+", r"\1[redacted]", error
-    )
+    error = re.sub(r"(?i)(\bBearer\s+)\S+", r"\1[redacted]", error)
     error = re.sub(
         r"""(?i)(["']?\b(?:api[_-]?key|token|secret|password)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)""",
         r"\1[redacted]",

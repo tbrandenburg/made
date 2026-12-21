@@ -22,5 +22,15 @@ if [ -n "$MADE_SKIP_PREPUSH_QA" ]; then
   exit 0
 fi
 
+# Nothing to validate when the push only deletes remote refs.
+zero=0000000000000000000000000000000000000000
+only_deletes=1
+while read -r _ local_sha _ _; do
+  [ "$local_sha" = "$zero" ] || only_deletes=0
+done
+if [ "$only_deletes" = 1 ]; then
+  exit 0
+fi
+
 echo "Running qa-quick (lint + format + unit-test) before push..."
 make qa-quick

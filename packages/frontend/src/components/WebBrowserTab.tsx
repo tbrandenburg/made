@@ -4,10 +4,7 @@ import { Panel } from "./Panel";
 
 export function WebBrowserTab({ repository }: { repository: string }) {
   const storage = `made:web-preview:${repository}`;
-  const [source, setSource] = usePersistentString(
-    `${storage}:source`,
-    "files",
-  );
+  const [source, setSource] = usePersistentString(`${storage}:source`, "files");
   const [port, setPort] = usePersistentString(`${storage}:port`, "");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -17,9 +14,7 @@ export function WebBrowserTab({ repository }: { repository: string }) {
   const base = `/api/repositories/${encodeURIComponent(repository)}`;
   const activePort = source === "server" ? port : null;
   const validPort =
-    /^[0-9]{1,5}$/.test(draft) &&
-    Number(draft) >= 1 &&
-    Number(draft) <= 65535;
+    /^[0-9]{1,5}$/.test(draft) && Number(draft) >= 1 && Number(draft) <= 65535;
 
   useEffect(() => {
     if (!activePort) return;
@@ -37,7 +32,9 @@ export function WebBrowserTab({ repository }: { repository: string }) {
       .catch((cause: unknown) => {
         if (!controller.signal.aborted) {
           setError(
-            cause instanceof Error ? cause.message : "Cannot open local server.",
+            cause instanceof Error
+              ? cause.message
+              : "Cannot open local server.",
           );
         }
       });
@@ -123,7 +120,9 @@ export function WebBrowserTab({ repository }: { repository: string }) {
           key={`${activePort || "files"}:${refresh}`}
           src={activePort ? url : base + "/web"}
           sandbox={
-            activePort ? "allow-scripts allow-forms allow-same-origin" : undefined
+            activePort
+              ? "allow-scripts allow-forms allow-same-origin"
+              : undefined
           }
           referrerPolicy={activePort ? "no-referrer" : undefined}
           style={{

@@ -13,7 +13,7 @@ MADE_WORKSPACE_HOME ?= $(abspath $(CURDIR)/workspace/)
 export MADE_HOME
 export MADE_WORKSPACE_HOME
 
-.PHONY: help lint format test unit-test system-test qa qa-quick qa-quick-frontend qa-quick-backend qa-quick-changed lock-check test-frontend test-backend test-integration build run stop restart clean install install-node install-pybackend install-hooks test-coverage security-audit docker-build docker-up docker-down docker-dev docker-clean release tag-release
+.PHONY: help lint format format-check test unit-test system-test qa qa-quick qa-quick-frontend qa-quick-backend qa-quick-changed lock-check test-frontend test-backend test-integration build run stop restart clean install install-node install-pybackend install-hooks test-coverage security-audit docker-build docker-up docker-down docker-dev docker-clean release tag-release
 
 # Default target
 help:
@@ -22,6 +22,7 @@ help:
 	@echo ""
 	@echo "Quality Assurance:"
 	@echo "  format        Format frontend and backend code"
+	@echo "  format-check  Check formatting without modifying files"
 	@echo "  lint          Run frontend and backend linters"
 	@echo "  test          Run all tests (frontend + backend with coverage)"
 	@echo "  unit-test     Run unit tests only (frontend + backend)"
@@ -73,6 +74,12 @@ format:
 	@echo "🎨 Formatting backend code with ruff..."
 	cd $(PYBACKEND_DIR) && uv run ruff format *.py
 	cd $(PYBACKEND_DIR) && uv run ruff check --fix *.py
+
+format-check:
+	@echo "🎨 Checking frontend formatting..."
+	npm --workspace packages/frontend exec -- prettier --check .
+	@echo "🎨 Checking backend formatting..."
+	cd $(PYBACKEND_DIR) && uv run ruff format --check *.py
 
 lint:
 	@echo "🔍 Running frontend linter..."
@@ -170,10 +177,10 @@ test-integration:
 system-test:
 	@python3 scripts/system_test_runner.py --port "$(PORT)" --frontend-port "$(FRONTEND_PORT)" --timeout "$(SYSTEM_TEST_TIMEOUT)"
 
-qa: format lint lock-check test
+qa: format-check lint lock-check test
 	@echo "✅ All quality assurance tasks completed successfully!"
 
-qa-quick: format lint lock-check unit-test
+qa-quick: format-check lint lock-check unit-test
 	@echo "✅ All quick quality assurance tasks completed successfully!"
 
 qa-quick-frontend:
@@ -358,6 +365,8 @@ docker-clean: docker-down
 release: qa-quick
 	@echo "🚀 Release Workflow"
 	@echo "=================="
+	@[ -z "$$(git status --porcelain)" ] || { echo "❌ Working tree is dirty; release from a clean checkout"; exit 1; }
+	@git fetch -q origin main && [ "$$(git rev-parse HEAD)" = "$$(git rev-parse origin/main)" ] || { echo "❌ HEAD is not origin/main"; exit 1; }
 	@if [ -z "$(BUMP)" ] && [ -z "$(VERSION)" ]; then \
 		echo "❌ Usage: make release BUMP=major|minor|patch"; \
 		echo "       or make release VERSION=1.2.3"; \
@@ -373,9 +382,10 @@ release: qa-quick
 	NEW_VERSION=$$(python3 scripts/bump_version.py $$BUMP_ARGS) || exit 1; \
 	echo "🔒 Synchronizing backend lockfile..."; \
 	uv lock --project $(PYBACKEND_DIR) || exit 1; \
+	npm install --package-lock-only --ignore-scripts --no-audit --no-fund || exit 1; \
 	echo "✅ Bumped all package versions to $$NEW_VERSION"; \
 	echo "📝 Committing version bump..."; \
-	git add package.json packages/frontend/package.json packages/pybackend/pyproject.toml packages/pybackend/uv.lock; \
+	git add package.json package-lock.json packages/frontend/package.json packages/pybackend/pyproject.toml packages/pybackend/uv.lock; \
 	git commit -m "chore(release): bump version to v$$NEW_VERSION"; \
 	echo "🏷️  Creating annotated tag v$$NEW_VERSION..."; \
 	git tag -a v$$NEW_VERSION -m "Release v$$NEW_VERSION"; \
