@@ -142,6 +142,22 @@ class TestModelsEndpoint:
             "github-copilot/claude-sonnet-5.5",
             "github-copilot/claude-haiku-5.5",
         } <= set(values)
+        assert {
+            "m365/claude-sonnet-5.5",
+            "m365/claude-opus-5.5",
+            "m365/gpt-6.2",
+            "m365/gpt-6.2-sol",
+            "m365/gpt-6.1-sol",
+            "m365/gpt-6-sol",
+            "m365/gpt-6-think-deeper",
+            "m365/gpt-5.6-think-deeper",
+            "m365/gpt-5.5-think-deeper",
+            "m365/claude-sonnet-5",
+            "m365/claude-opus-4.8",
+            "m365/claude-sonnet-4.6",
+            "m365/mai-flash",
+            "m365/m365-copilot",
+        } <= set(values)
 
     @patch("app.model_options_as_dicts")
     def test_list_models_error(self, mock_models):
