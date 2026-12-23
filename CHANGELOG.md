@@ -7,8 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.2.8] - 2026-12-23
+
 ### Added
 - Add Microsoft 365 Copilot models to the shared model catalog used by `/api/models` and lite chat.
+
+### Security
+- Update axios and parse5 to patched releases (GHSA-6746-99mh-37fc, GHSA-wp8c-jm64-5g84).
 
 ## [v0.2.7] - 2026-12-21
 
