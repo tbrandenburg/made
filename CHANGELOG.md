@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Add Microsoft 365 Copilot models to the shared model catalog used by `/api/models` and lite chat.
+
 ## [v0.2.7] - 2026-12-21
 
 ### Changed
