@@ -30,7 +30,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add manual localhost web previews for repositories.
 
 ### Changed
-- Improve GHAR OpenCode runtime compatibility and failure reporting.
 - Improve agent command failure diagnostics.
 
 ### Fixed
